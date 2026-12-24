@@ -84,7 +84,9 @@
 
 /* Members: every portrait in one row. The scripts move their edges, never their width. */
 .unit-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 26px; margin-bottom: 20px; }
-.unit-note { max-width: 60ch; }
+.unit-notes { display: grid; align-items: center; flex: 1 1 320px; }      /* they lie on top of each other: the longest sets the height, so nothing below ever moves */
+.unit-note { grid-area: 1 / 1; max-width: 72ch; visibility: hidden; opacity: 0; }
+.unit-note.is-on { visibility: visible; opacity: 1; transition: opacity .3s var(--ease) .08s; }
 .frieze { display: flex; flex-wrap: wrap; }
 .strip { position: relative; display: block; flex: 1 0 calc(99.9% / var(--across)); min-width: 0; text-align: left; background: var(--step); -webkit-tap-highlight-color: transparent; }
 .strip-pic { display: block; aspect-ratio: 4 / 5; overflow: hidden; background: #fff; }
@@ -92,19 +94,66 @@
 .strip-name { display: grid; align-items: center; justify-items: start; min-height: 40px; padding: .16em 8px 0; font-weight: 500; font-size: var(--small); line-height: 1.1; background: var(--step); transition: background-color .2s, color .2s; }
 .strip[aria-pressed=true] .strip-name { background: var(--act); color: var(--act-ink); }
 .strip:focus-visible { outline-offset: -3px; }
-.strip.is-out { opacity: .45; }
+.strip-pic img, .crew-pic i { transition: filter .45s var(--ease); }
+.strip.is-out img, .crew-pic.is-out i { filter: grayscale(1); }          /* only the chosen team keeps its colours */
 @media (min-width: 900px) {
   .strip { flex-basis: 0; }
   .frieze { flex-wrap: nowrap; height: calc(var(--tall) + 44px); --tall: clamp(300px, min(31.5vw, 100svh - 540px), 600px); position: relative; }
   .strip-pic { aspect-ratio: auto; height: var(--tall); }
   .strip-name { min-height: 44px; padding-inline: 12px; font-size: var(--body); }
   .frieze.is-live { display: block; }
-  .is-live .strip { position: absolute; left: 0; top: 0; width: max(calc(var(--tall) * .8), calc(125% / var(--n))); opacity: 1; will-change: transform, clip-path; }
+  .is-live .strip { position: absolute; left: 0; top: 0; width: max(calc(var(--tall) * .8), calc(125% / var(--n))); will-change: transform, clip-path; }
   .is-live .strip-name > span { white-space: nowrap; will-change: transform; }
 }
 .mine { display: inline-block; width: .95em; height: .87em; margin-left: .45em; vertical-align: -.06em; }
-@media (max-width: 899px) { .mine { position: absolute; right: 6px; top: 6px; width: 28px; height: 28px; margin: 0; padding: 7px 7px 6px; border-radius: 50%; background: var(--act); color: var(--act-ink); } }
+@media (max-width: 899px) { .strip .mine { position: absolute; right: 6px; top: 6px; width: 28px; height: 28px; margin: 0; padding: 7px 7px 6px; border-radius: 50%; background: var(--act); color: var(--act-ink); } }
 @media (max-width: 699px) { .strip-name { padding: .16em 2px 0 7px; font-size: min(var(--small), 3.75vw); overflow-wrap: anywhere; } }
+
+/* The same, cut out of one group photo and standing on their names. --u is one pixel of that photo on the screen and
+   --pic how much of its height is shown. On a phone the group stands in rows of up to four. */
+.crew { container-type: inline-size; }
+.crew-in { --tall: clamp(300px, 100svh - 540px, 640px); --u: min(100cqi / var(--w), var(--tall) / (var(--h) * .6)); --pic: min(var(--h) * var(--u), var(--tall)); --name: 44px; --line: calc(var(--pic) + var(--name) + 16px); --at: 0; position: relative; isolation: isolate; width: calc(var(--w) * var(--u)); height: calc(var(--pic) + var(--name)); }
+.crew-bar { position: absolute; left: 0; right: 0; top: calc(var(--at) * var(--line) + var(--pic)); height: var(--name); background: var(--step); }
+.crew-all { width: 100%; height: var(--pic); object-fit: cover; object-position: 50% 0; }
+.is-live > .crew-all { opacity: 0; }
+.crew-in:not(.is-live) > .crew-part { display: none; }
+.crew-one { --l: var(--a); --r: var(--b); --mid: var(--c); position: absolute; z-index: 7; left: calc(var(--l) * 1%); width: calc((var(--r) - var(--l)) * 1%); top: calc(var(--at) * var(--line)); height: calc(var(--pic) + var(--name)); -webkit-tap-highlight-color: transparent; }
+.crew-name { position: absolute; inset: auto 0 0; height: var(--name); display: grid; grid-template-columns: 100%; align-items: center; font-weight: 500; font-size: clamp(var(--small), 1.95cqi, var(--body)); line-height: 1.1; white-space: nowrap; }
+.crew-name > span { justify-self: start; margin-left: calc(var(--mid) * 1%); translate: -50% 0; padding: .42em .75em .26em; border-radius: 99px; transition: scale .14s var(--ease), background-color .2s, color .2s; }
+.crew-one.is-out .crew-name > span { color: color-mix(in srgb, var(--ink) 66%, var(--step)); }
+.crew-one[aria-pressed=true] { z-index: 8; }
+.crew-one[aria-pressed=true] .crew-name > span { background: var(--act); color: var(--act-ink); }
+.crew-one:active .crew-name > span { scale: .95; }
+.crew-one:focus-visible { outline: 0; }
+.crew-one:focus-visible .crew-name > span { outline: 3px solid var(--ink); }      /* their own outline lights up as well */
+@media (hover: hover) and (pointer: fine) { .crew-one:not([aria-pressed=true]):hover .crew-name > span { background: color-mix(in srgb, var(--ink) 18%, var(--step)); } }
+.crew-part { position: absolute; z-index: 2; pointer-events: none; left: calc((var(--x) - var(--off, 0)) * var(--u)); top: calc(var(--at) * var(--line) + var(--y) * var(--u)); width: calc(var(--bw) * var(--u)); height: calc(var(--bh) * var(--u)); clip-path: inset(-60px -60px max(0px, (var(--y) + var(--bh)) * var(--u) - var(--pic))); }
+.crew-pic i { display: block; height: 100%; background-size: calc(var(--w) * var(--u)) calc(var(--h) * var(--u)); background-position: calc(var(--x) * var(--u) * -1) calc(var(--y) * var(--u) * -1); transition-delay: calc(var(--n) * 18ms); }
+.crew-edge { z-index: 1; }
+.crew-edge svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.crew-edge path { fill: none; stroke: #fff; stroke-width: 10px; stroke-linejoin: round; transition: stroke .2s, stroke-width .4s var(--ease); }
+.crew-edge.is-over { z-index: 3; }
+.crew-pic.is-over { z-index: 4; }
+.crew-edge.is-on { z-index: 5; }
+.crew-pic.is-on { z-index: 6; }
+.crew-edge.is-on path { stroke: var(--act); stroke-width: 17px; }
+.crew-badge { position: absolute; z-index: 9; pointer-events: none; display: grid; place-items: center; width: 36px; height: 36px; left: min(100% - 8px, (var(--hx) - var(--off, 0) + 74) * var(--u)); top: calc(var(--at) * var(--line) + (var(--hy) - 84) * var(--u)); translate: -50% -50%; border-radius: 50%; background: var(--act); color: var(--act-ink); }
+.crew-badge .mine { width: 18px; height: 16.5px; margin: 1px 0 0; }
+@media (max-width: 759px) {
+  .unit-notes { align-items: start; }
+  html:not(.js) .crew-one, html:not(.js) .crew-bar { display: none; }
+  .js .crew-in { --u: calc(100cqi / var(--wide)); --tall: min(var(--h) * .75 * var(--u), 300px); --name: 40px; width: auto; height: calc(var(--rows) * var(--line) - 16px); }
+  .js .crew-all { opacity: 0; }
+  .js .crew-in > * { --at: var(--row); --off: var(--from); }
+  .js .crew-one { --l: var(--a2); --r: var(--b2); --mid: var(--c2); }
+  .crew-name { font-size: min(4cqi, clamp(var(--small), 2.6cqi, var(--body))); }
+  .crew-name > span { padding-inline: .5em; }
+  .crew-edge path { stroke-width: 13px; }
+  .crew-edge.is-on path { stroke-width: 24px; }
+  .crew-badge { width: 28px; height: 28px; }
+  .crew-badge .mine { width: 14px; height: 12.8px; }
+}
+@media (max-width: 345px) { .crew-name { font-size: 13px; line-height: 1; white-space: normal; text-align: center; } .crew-name > span { border-radius: 14px; } }
 .who { display: grid; gap: 24px; margin-top: clamp(20px, 2.2vw, 32px); }
 .who-one { display: grid; gap: 12px 24px; align-content: start; }
 .who-one h3 { font: 400 var(--title)/1.05 var(--display); }

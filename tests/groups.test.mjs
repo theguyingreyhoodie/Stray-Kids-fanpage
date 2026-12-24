@@ -30,6 +30,19 @@ for (const g of groups) {
     for (const u of g.members.units) for (const id of u.who) assert.ok(members.includes(id), `${u.label} lists ${id}, who is not a member`);
   });
 
+  if (g.members.photo) test(`${g.name}: everyone is cut out of the group photo`, () => {
+    const { file, alt } = g.members.photo, { w, h, people } = JSON.parse(fs.readFileSync(path.join(dir, `${file}.json`), 'utf8')), row = Object.keys(people);
+    assert.ok(has(file), `no ${file}.webp`);
+    assert.deepEqual([...row].sort(), [...members].sort());
+    for (const [id, { head: [x, y], shape }] of Object.entries(people)) {
+      assert.ok(x > 0 && x < w && y > 0 && y < h && shape.length, `${id} has no head or no outline`);
+      for (const ring of shape) assert.ok(ring.length >= 6 && ring.length % 2 === 0 && ring.every(Number.isFinite), `${id}: a broken outline`);
+    }
+    const heads = row.map((id) => people[id].head[0]), named = row.map((id) => alt.lastIndexOf(g.members.list.find((m) => m.id === id).name));
+    assert.deepEqual(heads, [...heads].sort((a, b) => a - b), 'not in order, from left to right');
+    assert.ok(named[0] >= 0 && named.every((at, i) => !i || at > named[i - 1]), 'the alt text should name everyone from left to right');
+  });
+
   test(`${g.name}: the headline`, () => {
     for (const p of g.hero.photos) assert.ok(has(p.file) && has(`${p.file}-s`) && p.alt, `${p.file} needs a large and a small (-s) version and an alt text`);
     if (g.hero.pull) assert.equal(g.hero.words[0][g.hero.pull.at], g.hero.pull.letter);

@@ -53,8 +53,11 @@ export default {
     title: 'Pick your bias',
     say: 'A bias is your favourite member. Tap a face to read about them, then hold the button to make it official.',
     all: { label: 'All eight', short: 'All', note: 'Eight members, who also split into three smaller teams.' },
+    // One photo of everybody, cut out by tools/cut-out.swift, which also writes crew.json: who stands where. Leave
+    // `photo` out and the members stand in a row of portraits instead.
+    photo: { file: 'crew', alt: 'The members side by side in January 2023. From left to right: Felix, Changbin, Lee Know, Han, Seungmin, I.N, Bang Chan and Hyunjin' },
     units: [
-      { id: '3racha', label: '3RACHA', note: 'The producers. They were putting out mixtapes together before the group existed.', who: ['bang-chan', 'changbin', 'han'] },
+      { id: '3racha', label: '3RACHA', note: 'The producers. They made mixtapes together before the group existed.', who: ['bang-chan', 'changbin', 'han'] },
       { id: 'danceracha', label: 'Danceracha', short: 'Dance', note: 'The dance line.', who: ['lee-know', 'hyunjin', 'felix'] },
       { id: 'vocalracha', label: 'Vocalracha', short: 'Vocal', note: 'The vocal pair.', who: ['seungmin', 'i-n'] },
     ],

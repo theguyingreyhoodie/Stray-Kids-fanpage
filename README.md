@@ -44,6 +44,7 @@ Not every group has everything, so these can be left out:
 - `music`, `cards` or `tour`: the section and its link disappear.
 - `hero.pull`: the letter that can be taken out of the name.
 - `hero.em` and `hero.emStacked`: the width of the headline. The page measures it and prints the right numbers in the browser's console, so you can add them afterwards.
+- `members.photo`: without a group photo, "Pick your bias" shows the members' portraits in a row.
 - `members.units` and `tour.regions`: use an empty list, `[]`, and the tabs disappear.
 - `music.next`, `tour.photo`, `words.photo`, a member's `extra` line, and `hints` for the search.
 
@@ -54,12 +55,24 @@ All of them are `.webp`.
 | Name | Size | Used for |
 | --- | --- | --- |
 | `group-left`, `group-right` | 1600 wide, plus `-s` at 900 | The headline. One photo is fine too. If there is a lot of sky above the heads, `y` in `group.mjs` trims some of it on short phones. |
-| `line-<member>` | 960 x 1200 | The row of members and the fan card. `focus` in the data says where the face is, from 0 (left) to 1 (right). |
+| `crew` | As wide as the photo it comes from, see-through | "Pick your bias": the whole group, cut out. See below. |
+| `line-<member>` | 960 x 1200 | The fan card, and the row of members when there is no group photo. `focus` in the data says where the face is, from 0 (left) to 1 (right). |
 | `card-<member>-<year>-<month>` | 704 x 1088, plus `-s` at 132 x 204 | The photocards. |
 | The tour photo | 2000 wide, plus `-s` at 1000 | The tour section. |
 | The photo under "New here?" | 1600 wide, plus `-s` at 900 | The questions. |
 
-Only use photos you are allowed to use: CC BY, CC BY-SA, CC0 or public domain. The build stops when a photo has no entry in `credits.json`, and the page lists every credit at the bottom. The photos here are cropped and resized and otherwise exactly as they were published.
+Only use photos you are allowed to use: CC BY, CC BY-SA, CC0 or public domain. The build stops when a photo has no entry in `credits.json`, and the page lists every credit at the bottom. The photos here are cropped and resized and otherwise exactly as they were published, except the one in "Pick your bias", which is also cut out from the wall behind the group. When you change a photo more than cropping and resizing it, say how under `changes` in `credits.json`, and the page will say so too.
+
+### The group photo
+
+In "Pick your bias" everyone is cut out of one photo, so a team can keep its colours while the others turn grey. `tools/cut-out.swift` makes that from an ordinary photo, on a Mac:
+
+```
+swiftc -O tools/cut-out.swift -o /tmp/cut-out
+/tmp/cut-out photo.jpg groups/your-group bottom=640 felix changbin lee-know han seungmin i-n bang-chan hyunjin
+```
+
+The names are the members' ids, from left to right, and `bottom` leaves out everything below that line of the photo. It works best when people stand side by side and every face can be seen. You get two files in your group's folder: `crew.json`, which stays there, and `crew.png`. Save that one as `photos/crew.webp` with any converter that keeps it see-through, such as squoosh.app, and delete the PNG.
 
 ## Keep it current
 

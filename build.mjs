@@ -20,12 +20,12 @@ export async function build() {
   fs.writeFileSync(path.join(out, 'app.js'), `${join('src/kit', '.js')}\n${join('src/page', '.js')}`);
   groups.forEach((g, i) => {
     const dir = i ? path.join(out, g.slug) : out, photos = at('groups', g.slug, 'photos');
-    const credits = JSON.parse(fs.readFileSync(at('groups', g.slug, 'credits.json'), 'utf8'));
+    const read = (f) => JSON.parse(fs.readFileSync(at('groups', g.slug, f), 'utf8')), credits = read('credits.json');
     const uncredited = fs.readdirSync(photos).filter((f) => !f.endsWith('-s.webp') && !credits[f]);
     if (uncredited.length) throw new Error(`${g.name}: no credit for ${uncredited.join(', ')} in credits.json`);
     fs.mkdirSync(dir, { recursive: true });
     fs.cpSync(photos, path.join(out, 'photos', g.slug), { recursive: true });
-    fs.writeFileSync(path.join(dir, 'index.html'), template(g, { groups, base: i ? '../' : '', credits }));
+    fs.writeFileSync(path.join(dir, 'index.html'), template(g, { groups, base: i ? '../' : '', credits, crew: g.members.photo && read(`${g.members.photo.file}.json`) }));
     // The fan card is drawn on a canvas. A page opened straight from disk may not read its own photos
     // back out of a canvas, so the portraits also travel as text, loaded only when the card is near.
     const faces = Object.fromEntries(g.members.list.map((m) => [m.id, `data:image/webp;base64,${fs.readFileSync(path.join(photos, `line-${m.id}.webp`)).toString('base64')}`]));

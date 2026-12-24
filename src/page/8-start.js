@@ -29,12 +29,12 @@
   // Goes to something on the page and points it out.
   Page.go = ({ go, id }) => {
     let el;
-    if (go === 'member') { Page.members.show(id); el = $('.frieze'); } else if (go === 'unit') { Page.members.unit(id); el = $('.frieze'); } else if (go === 'release') el = Page.music.reveal(id); else if (go === 'stop') el = Page.tour.reveal(id); else if (go === 'word') { el = $(`#word-${id}`); el.open = true; }
+    if (go === 'member') { Page.members.show(id); el = Page.members.el; } else if (go === 'unit') { Page.members.unit(id); el = Page.members.el; } else if (go === 'release') el = Page.music.reveal(id); else if (go === 'stop') el = Page.tour.reveal(id); else if (go === 'word') { el = $(`#word-${id}`); el.open = true; }
     if (!el) return;
     if (el.hasAttribute('data-rise')) el.classList.add('is-in');
     el.scrollIntoView({ block: 'center' });
     if (go === 'release' || go === 'stop') { el.classList.remove('is-found'); void el.offsetWidth; el.classList.add('is-found'); setTimeout(() => el.classList.remove('is-found'), 2600); }
-    const target = go === 'word' ? $('summary', el) : go === 'member' || go === 'unit' ? $('.strip[aria-pressed=true]', el) : el;
+    const target = go === 'word' ? $('summary', el) : go === 'member' || go === 'unit' ? $('[aria-pressed=true]', el) : el;
     if (target === el) target.tabIndex = -1;
     target.focus({ preventScroll: true });
   };

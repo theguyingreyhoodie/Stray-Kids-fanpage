@@ -36,7 +36,7 @@ groups.forEach((g, i) => {
   test(`${g.name}: the page is sound`, () => sound(html, folder));
 
   test(`${g.name}: everything in the data is on the page`, () => {
-    for (const m of g.members.list) assert.ok(html.includes(`class="strip" data-id="${m.id}"`), m.name);
+    for (const m of g.members.list) assert.ok(html.includes(`class="${g.members.photo ? 'crew-one' : 'strip'}" data-id="${m.id}"`), m.name);
     for (const r of g.music?.list || []) assert.ok(html.includes(`id="release-${slug(r.title)}"`), r.title);
     assert.equal(all(html, /class="(stop)[ "]/g).length, g.tour?.stops.length ?? 0);
     assert.equal(all(html, /class="(pocket)"/g).length, g.cards?.list.length ?? 0);
@@ -49,6 +49,13 @@ groups.forEach((g, i) => {
     const data = JSON.parse(html.match(/<script type="application\/json" id="group">(.+?)<\/script>/s)[1]);
     assert.ok(data.hints.length);
     for (const h of data.hints) assert.ok(data.index.some((x) => x.title === h), `“${h}” is suggested but is not on the page`);
+  });
+
+  test(`${g.name}: without a group photo the members stand in a row`, () => {
+    const row = template({ ...g, members: { ...g.members, photo: undefined } }, { groups, base: '', credits: creditsOf(g) });
+    sound(row, out);
+    assert.equal(all(row, /class="(strip)"/g).length, g.members.list.length);
+    assert.ok(!row.includes('class="crew'));
   });
 
   test(`${g.name}: a group without records, cards or a tour still makes a page`, () => {
