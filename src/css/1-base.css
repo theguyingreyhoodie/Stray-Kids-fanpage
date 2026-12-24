@@ -11,8 +11,9 @@
   --display: 'Gasoek One', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Arial Black', sans-serif;
   --caps: 'Gasoek Caps', var(--display);
   --text: 'Epilogue', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', system-ui, sans-serif;
-  --m: clamp(16px, 2.2vw, 32px);
-  --bar: 64px;
+  --safe: env(safe-area-inset-top, 0px);                  /* colour runs under the notch of a phone, words never do */
+  --m: max(clamp(16px, 2.2vw, 32px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  --bar: calc(64px + var(--safe));
   --small: clamp(0.875rem, 0.8rem + 0.25vw, 1rem);
   --body: clamp(1.0625rem, 1rem + 0.22vw, 1.1875rem);
   --title: clamp(1.5rem, 0.95rem + 2.25vw, 2.75rem);
