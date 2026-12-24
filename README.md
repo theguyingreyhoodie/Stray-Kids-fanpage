@@ -1,0 +1,81 @@
+# K-pop fan pages
+
+An unofficial fan site. Stray Kids is the first group on it. Every group is one folder of words, dates, colours and photos, and the site is built from those folders.
+
+## Run it
+
+You need Node 22 or newer. There is nothing to install.
+
+```
+npm run dev      # http://127.0.0.1:4321, builds again and reloads when you save a file
+npm run build    # writes the finished site to dist/
+npm test         # checks the data and the built pages
+```
+
+`dist/index.html` also works when you open it with a double-click.
+
+## The ten interactions
+
+| Interaction | Where it is on the page | Code |
+| --- | --- | --- |
+| Toggle squash: the knob stretches as it slides and lands round | Show Japanese releases, Show dates already played | `src/kit/01-toggle.js` |
+| Hold to confirm: let go early and it drains back | Hold to make a member your bias, Hold to clear them all (in the heart menu) | `src/kit/02-hold.js` |
+| Magnetic buttons: the button leans to the cursor, its label leans further | Pick your bias, Pull three cards, Back to the top | `src/kit/03-magnet.js` |
+| Tab pill glide: the front edge leaves first, the back catches up | Teams, tour regions | `src/kit/04-pill.js` |
+| Velocity tilt: it swings with how fast you drag it | The R in the headline, the photocards | `src/kit/05-tilt.js` |
+| Liquid heart: it pours, sloshes and settles | Every record, the big heart, the heart in the top bar | `src/kit/06-heart.js` |
+| Origin-aware menu: it grows out of the button you pressed | Listen, the group name, the heart in the top bar, Menu on a phone | `src/kit/07-menu.js` |
+| Search expand: the icon rolls aside as the field unrolls | Top bar, or press `/` | `src/kit/08-search.js` |
+| Skeleton handoff: the shimmer itself uncovers the photo | The photocards, each time you pull | `src/kit/09-skeleton.js` |
+| Button to progress: the button becomes the bar and turns back | Save my card | `src/kit/10-progress.js` |
+
+They share one clock and one kind of spring (`src/kit/00-core.js`). Everything works with a mouse, a finger or the keyboard. Visitors whose device asks for less motion get the same results without the movement.
+
+## Add a group
+
+1. Copy `groups/stray-kids` to `groups/your-group` and change `slug` in its `group.mjs` to the folder's name.
+2. Change the words, dates and colours in `group.mjs`. The comments in it say what each part is for.
+3. Put its photos in `photos/` and its credits in `credits.json`.
+4. Add it to `groups/index.mjs`. The first group in that list is the front page; the others are built at `/their-slug/`. The menu under the group's name lists them all.
+5. Run `npm test`. It finds impossible dates, missing photos, missing credits and text that is hard to read on its background.
+
+Not every group has everything, so these can be left out:
+
+- `music`, `cards` or `tour`: the section and its link disappear.
+- `hero.pull`: the letter that can be taken out of the name.
+- `hero.em` and `hero.emStacked`: the width of the headline. The page measures it and prints the right numbers in the browser's console, so you can add them afterwards.
+- `members.units` and `tour.regions`: use an empty list, `[]`, and the tabs disappear.
+- `music.next`, `tour.photo`, `words.photo`, a member's `extra` line, and `hints` for the search.
+
+### Photos
+
+All of them are `.webp`.
+
+| Name | Size | Used for |
+| --- | --- | --- |
+| `group-left`, `group-right` | 1600 wide, plus `-s` at 900 | The headline. One photo is fine too. If there is a lot of sky above the heads, `y` in `group.mjs` trims some of it on short phones. |
+| `line-<member>` | 960 x 1200 | The row of members and the fan card. `focus` in the data says where the face is, from 0 (left) to 1 (right). |
+| `card-<member>-<year>-<month>` | 704 x 1088, plus `-s` at 132 x 204 | The photocards. |
+| The tour photo | 2000 wide, plus `-s` at 1000 | The tour section. |
+| The photo under "New here?" | 1600 wide, plus `-s` at 900 | The questions. |
+
+Only use photos you are allowed to use: CC BY, CC BY-SA, CC0 or public domain. The build stops when a photo has no entry in `credits.json`, and the page lists every credit at the bottom. The photos here are cropped and resized and otherwise exactly as they were published.
+
+## Keep it current
+
+The page works out the next show from today's date, and it changes the line about Lee Know's album by itself on 19 January 2027. These need a person:
+
+- new records, and the heading "Nine No. 1s in a row"
+- tour dates that are added or moved
+- Han's song count, which is from August 2026
+- `checked`, the date shown next to the sources
+
+## Put it online
+
+Upload `dist/` to any host for static sites. On Vercel, import the repository: `vercel.json` already says how to build it.
+
+## Credits
+
+The photos come from Wikimedia Commons and are credited one by one at the bottom of the page and in `groups/stray-kids/credits.json`. The typefaces are Gasoek One and Epilogue, both under the SIL Open Font License. The file for Gasoek One and its licence are in `src/fonts/`.
+
+Made by a fan. Not connected to Stray Kids or JYP Entertainment.
