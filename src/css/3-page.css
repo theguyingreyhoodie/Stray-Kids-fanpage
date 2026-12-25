@@ -95,7 +95,11 @@
 .strip[aria-pressed=true] .strip-name { background: var(--act); color: var(--act-ink); }
 .strip:focus-visible { outline-offset: -3px; }
 .strip-pic img, .crew-pic i { transition: filter .45s var(--ease); }
-.strip.is-out img, .crew-pic.is-out i { filter: grayscale(1); }          /* only the chosen team keeps its colours */
+.strip.is-out img, .crew-pic.is-out i { filter: grayscale(1) brightness(.5); }     /* only the chosen team keeps its colours */
+@media (hover: hover) and (pointer: fine) {
+  .strip:not([aria-pressed=true]):hover .strip-name { background: var(--hot); color: var(--hot-ink); }
+  .strip.is-out:hover img { filter: grayscale(1) brightness(.85); }
+}
 @media (min-width: 900px) {
   .strip { flex-basis: 0; }
   .frieze { flex-wrap: nowrap; height: calc(var(--tall) + 44px); --tall: clamp(300px, min(31.5vw, 100svh - 540px), 600px); position: relative; }
@@ -113,49 +117,56 @@
    --pic how much of its height is shown. On a phone the group stands in rows of up to four. */
 .crew { container-type: inline-size; }
 .crew-in { --tall: clamp(300px, 100svh - 540px, 640px); --u: min(100cqi / var(--w), var(--tall) / (var(--h) * .6)); --pic: min(var(--h) * var(--u), var(--tall)); --name: 44px; --line: calc(var(--pic) + var(--name) + 16px); --at: 0; position: relative; isolation: isolate; width: calc(var(--w) * var(--u)); height: calc(var(--pic) + var(--name)); }
-.crew-bar { position: absolute; left: 0; right: 0; top: calc(var(--at) * var(--line) + var(--pic)); height: var(--name); background: var(--step); }
+.crew-bar { position: absolute; z-index: 7; left: 0; right: 0; top: calc(var(--at) * var(--line) + var(--pic) - 1px); height: calc(var(--name) + 1px); background: var(--step); }     /* a pixel over the photo, so it ends in one clean line */
 .crew-all { width: 100%; height: var(--pic); object-fit: cover; object-position: 50% 0; }
 .is-live > .crew-all { opacity: 0; }
 .crew-in:not(.is-live) > .crew-part { display: none; }
-.crew-one { --l: var(--a); --r: var(--b); --mid: var(--c); position: absolute; z-index: 7; left: calc(var(--l) * 1%); width: calc((var(--r) - var(--l)) * 1%); top: calc(var(--at) * var(--line)); height: calc(var(--pic) + var(--name)); -webkit-tap-highlight-color: transparent; }
+.crew-one { --l: var(--a); --r: var(--b); --mid: var(--c); position: absolute; z-index: 8; left: calc(var(--l) * 1%); width: calc((var(--r) - var(--l)) * 1%); top: calc(var(--at) * var(--line)); height: calc(var(--pic) + var(--name)); -webkit-tap-highlight-color: transparent; }
 .crew-name { position: absolute; inset: auto 0 0; height: var(--name); display: grid; grid-template-columns: 100%; align-items: center; font-weight: 500; font-size: clamp(var(--small), 1.95cqi, var(--body)); line-height: 1.1; white-space: nowrap; }
 .crew-name > span { justify-self: start; margin-left: calc(var(--mid) * 1%); translate: -50% 0; padding: .42em .75em .26em; border-radius: 99px; transition: scale .14s var(--ease), background-color .2s, color .2s; }
 .crew-one.is-out .crew-name > span { color: color-mix(in srgb, var(--ink) 66%, var(--step)); }
-.crew-one[aria-pressed=true] { z-index: 8; }
+.crew-one[aria-pressed=true] { z-index: 9; }
 .crew-one[aria-pressed=true] .crew-name > span { background: var(--act); color: var(--act-ink); }
 .crew-one:active .crew-name > span { scale: .95; }
 .crew-one:focus-visible { outline: 0; }
 .crew-one:focus-visible .crew-name > span { outline: 3px solid var(--ink); }      /* their own outline lights up as well */
-@media (hover: hover) and (pointer: fine) { .crew-one:not([aria-pressed=true]):hover .crew-name > span { background: color-mix(in srgb, var(--ink) 18%, var(--step)); } }
-.crew-part { position: absolute; z-index: 2; pointer-events: none; left: calc((var(--x) - var(--off, 0)) * var(--u)); top: calc(var(--at) * var(--line) + var(--y) * var(--u)); width: calc(var(--bw) * var(--u)); height: calc(var(--bh) * var(--u)); clip-path: inset(-60px -60px max(0px, (var(--y) + var(--bh)) * var(--u) - var(--pic))); }
+@media (hover: hover) and (pointer: fine) { .crew-one:not([aria-pressed=true]):hover .crew-name > span { background: var(--hot); color: var(--hot-ink); } }
+.crew-part { position: absolute; z-index: 2; pointer-events: none; left: calc((var(--x) - var(--off, 0)) * var(--u)); top: calc(var(--at) * var(--line) + var(--y) * var(--u)); width: calc(var(--bw) * var(--u)); height: calc(var(--bh) * var(--u)); clip-path: inset(-60px -60px max(0px, (var(--y) + var(--bh)) * var(--u) - var(--pic))); transform-origin: 50% calc(var(--pic) - var(--y) * var(--u)); transition: scale .3s var(--ease); }
 .crew-pic i { display: block; height: 100%; background-size: calc(var(--w) * var(--u)) calc(var(--h) * var(--u)); background-position: calc(var(--x) * var(--u) * -1) calc(var(--y) * var(--u) * -1); transition-delay: calc(var(--n) * 18ms); }
 .crew-edge { z-index: 1; }
 .crew-edge svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.crew-edge path { fill: none; stroke: #fff; stroke-width: 10px; stroke-linejoin: round; transition: stroke .2s, stroke-width .4s var(--ease); }
-.crew-edge.is-over { z-index: 3; }
-.crew-pic.is-over { z-index: 4; }
-.crew-edge.is-on { z-index: 5; }
-.crew-pic.is-on { z-index: 6; }
-.crew-edge.is-on path { stroke: var(--act); stroke-width: 17px; }
-.crew-badge { position: absolute; z-index: 9; pointer-events: none; display: grid; place-items: center; width: 36px; height: 36px; left: min(100% - 8px, (var(--hx) - var(--off, 0) + 74) * var(--u)); top: calc(var(--at) * var(--line) + (var(--hy) - 84) * var(--u)); translate: -50% -50%; border-radius: 50%; background: var(--act); color: var(--act-ink); }
+.crew-edge path { fill: none; stroke: #fff; stroke-width: calc(var(--w) * .0058px); stroke-linejoin: round; transition: stroke .2s, stroke-width .3s var(--ease); }     /* as wide on any photo */
+.crew-edge.is-out path { stroke: color-mix(in srgb, #fff 45%, var(--field)); }
+.crew-edge.is-on { z-index: 3; }
+.crew-pic.is-on { z-index: 4; }
+.crew-edge.is-on path { stroke: var(--act); stroke-width: calc(var(--w) * .0105px); }
+.crew-part.is-over { scale: 1.04; }
+.crew-edge.is-over { z-index: 5; }
+.crew-pic.is-over { z-index: 6; }
+.crew-pic.is-over i { transition-delay: 0s; transition-duration: .2s; }
+.crew-pic.is-out.is-over i { filter: grayscale(1) brightness(.85); }       /* still grey, but lit while you point at them */
+.crew-edge.is-over:not(.is-on) path { stroke: var(--hot); stroke-width: calc(var(--w) * .0125px); }
+.crew-badge { position: absolute; z-index: 10; pointer-events: none; display: grid; place-items: center; width: 36px; height: 36px; left: min(100% - 8px, (var(--sx) - var(--off, 0)) * var(--u) + 3px); top: calc(var(--at) * var(--line) + var(--sy) * var(--u) - 6px); translate: -50% -50%; border-radius: 50%; background: var(--act); color: var(--act-ink); }
 .crew-badge .mine { width: 18px; height: 16.5px; margin: 1px 0 0; }
+@media (max-width: 1023px) { .crew-name > span { padding-inline: .5em; } }
 @media (max-width: 759px) {
   .unit-notes { align-items: start; }
   html:not(.js) .crew-one, html:not(.js) .crew-bar { display: none; }
   .js .crew-in { --u: calc(100cqi / var(--wide)); --tall: min(var(--h) * .75 * var(--u), 300px); --name: 40px; width: auto; height: calc(var(--rows) * var(--line) - 16px); }
   .js .crew-all { opacity: 0; }
-  .js .crew-in > * { --at: var(--row); --off: var(--from); }
+  .js .crew-in > * { --at: var(--row); --off: var(--from); --u: calc(100cqi / var(--room)); }
   .js .crew-one { --l: var(--a2); --r: var(--b2); --mid: var(--c2); }
   .crew-name { font-size: min(4cqi, clamp(var(--small), 2.6cqi, var(--body))); }
-  .crew-name > span { padding-inline: .5em; }
-  .crew-edge path { stroke-width: 13px; }
-  .crew-edge.is-on path { stroke-width: 24px; }
+  .crew-edge path { stroke-width: calc(var(--room) * .0137px); }
+  .crew-edge.is-on path { stroke-width: calc(var(--room) * .025px); }
+  .crew-edge.is-over:not(.is-on) path { stroke-width: calc(var(--room) * .03px); }
   .crew-badge { width: 28px; height: 28px; }
   .crew-badge .mine { width: 14px; height: 12.8px; }
 }
-@media (max-width: 345px) { .crew-name { font-size: 13px; line-height: 1; white-space: normal; text-align: center; } .crew-name > span { border-radius: 14px; } }
+@media (max-width: 345px) { .crew-name { font-size: 13px; line-height: 1; white-space: normal; text-align: center; } .crew-name > span { padding-inline: .3em; border-radius: 14px; } }
 .who { display: grid; gap: 24px; margin-top: clamp(20px, 2.2vw, 32px); }
 .who-one { display: grid; gap: 12px 24px; align-content: start; }
+html:not(.js) .who-one + .who-one { margin-top: 40px; }
 .who-one h3 { font: 400 var(--title)/1.05 var(--display); }
 .who-one h3 + p { margin-top: 8px; font-weight: 500; }
 .who-one .small { margin-top: 12px; }
@@ -301,7 +312,7 @@
 .words-side .lead { margin-top: 18px; }
 .words-pic { margin-top: clamp(22px, 2.4vw, 36px); }
 .words-pic img { width: 100%; height: auto; }
-.words-pic figcaption { margin-top: 12px; max-width: 62ch; }
+.words-pic figcaption { margin-top: 12px; max-width: 62ch; text-wrap: pretty; }
 .words-list { display: grid; gap: 8px; align-content: start; }
 .words details { background: var(--step); interpolate-size: allow-keywords; scroll-margin-top: calc(var(--bar) + 16px); }
 .words details::details-content { block-size: 0; overflow: clip; transition: block-size .42s var(--ease), content-visibility .42s allow-discrete; }

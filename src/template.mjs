@@ -28,13 +28,24 @@ const raised = (hex) => {
 };
 
 // Where everyone stands in the group photo: side by side, and on a phone in rows of four at most.
-// x, y, bw, bh: the box around a person; hx, hy: their face. a to b: their piece of the floor, in percent, with c the
-// middle of their name on it, halfway between their face and their body. from: where their row starts in the photo.
+// x, y, bw, bh: the box around a person; hx, hy: their face; sx, sy: the place for the bias sticker, on the edge of
+// their head. a to b: their piece of the floor, in percent, with c the middle of their name on it, halfway between
+// their face and their body. from, room: the part of the photo that their row shows. Every row fills the width,
+// unless its people would get more than a quarter larger than the others.
 function stand({ w, h, people }) {
+  // Here a straight line from the face, up and a little to the right, leaves the hair.
+  const right = 0.42, up = 0.91, rim = ([x, y], rings) => {
+    const far = rings.flatMap((r) => [...r.keys()].filter((i) => !(i % 2)).map((i) => {
+      const [ax, ay, bx, by] = [0, 1, 2, 3].map((k) => r[(i + k) % r.length] - (k % 2 ? y : x));
+      const a = ax * up + ay * right, b = bx * up + by * right, along = (px, py) => px * right - py * up;     // a, b: how far from that line
+      return a * b <= 0 && a !== b ? along(ax, ay) + ((along(bx, by) - along(ax, ay)) * a) / (a - b) : 0;
+    })).filter((d) => d > 0), d = Math.min(...far);
+    return { sx: x + d * right, sy: y - d * up };
+  };
   const all = Object.entries(people).map(([id, { head, shape }]) => {
     const p = shape.flat(), xs = p.filter((_, i) => !(i % 2)), ys = p.filter((_, i) => i % 2), x = Math.min(...xs), y = Math.min(...ys);
     const bw = Math.max(...xs) - x;
-    return { id, hx: head[0], hy: head[1], mid: (head[0] + x + bw / 2) / 2, x, y, bw, bh: Math.min(h, Math.max(...ys)) - y };
+    return { id, hx: head[0], hy: head[1], ...rim(head, shape), mid: (head[0] + x + bw / 2) / 2, x, y, bw, bh: Math.min(h, Math.max(...ys)) - y };
   });
   const share = all.length / Math.ceil(all.length / 4), rows = Array.from({ length: Math.ceil(all.length / 4) }, (_, k) => all.slice(Math.round(k * share), Math.round((k + 1) * share)));
   const span = (row) => row.at(-1).x + row.at(-1).bw - row[0].x, wide = Math.max(...rows.map(span));
@@ -43,9 +54,9 @@ function stand({ w, h, people }) {
     Object.assign(p, { [`a${tag}`]: ((a - from) / room) * 100, [`b${tag}`]: ((b - from) / room) * 100, [`c${tag}`]: ((p.mid - a) / (b - a)) * 100 });
   });
   floor(all, 0, w, '');
-  rows.forEach((row, k) => { const from = row[0].x - (wide - span(row)) / 2; floor(row, from, wide, 2); for (const p of row) Object.assign(p, { row: k, from }); });
+  rows.forEach((row, k) => { const room = Math.max(span(row), wide * .8), from = row[0].x - (room - span(row)) / 2; floor(row, from, room, 2); for (const p of row) Object.assign(p, { row: k, from, room }); });
   const css = ({ id, mid, ...p }) => Object.entries(p).map(([k, v]) => `--${k}:${+v.toFixed(2)}`).join(';');
-  return { all, rows, wide: +wide.toFixed(1), css };
+  return { all, rows, wide: +wide.toFixed(1), near: w / Math.min(...all.map((p) => p.room)), css };
 }
 
 const icon = {
@@ -84,7 +95,7 @@ export function template(g, { groups, base, credits, crew }) {
     slug: g.slug, name: g.name, base, checked: g.checked,
     groups: groups.map((x) => ({ name: x.name, korean: x.korean, here: x.slug === g.slug, href: x.slug === groups[0].slug ? (base || './') : `${base}${x.slug}/`, count: x.members.list.length })),
     links, pull: g.hero.pull || null,
-    members: { all: g.members.all, units: g.members.units, list: g.members.list.map(({ id, name, korean, focus }) => ({ id, name, korean, focus })), crew: crew && { file: g.members.photo.file, shapes: Object.fromEntries(group.all.map(({ id }) => [id, crew.people[id].shape])) } },
+    members: { all: g.members.all, units: g.members.units, list: g.members.list.map(({ id, name, korean, focus }) => ({ id, name, korean, focus })), crew: crew && { shapes: Object.fromEntries(group.all.map(({ id }) => [id, crew.people[id].shape])) } },
     releases: releases.map(({ id, title, extra, lead }) => ({ id, title, extra: !!extra, lead })), nextRelease: g.music?.next,
     cards, first: g.cards?.first,
     tour: g.tour && { name: g.tour.name, stops: stops.map(({ id, city, venue, dates: d, on }) => ({ id, city, venue, dates: d, on })) },
@@ -106,7 +117,7 @@ export function template(g, { groups, base, credits, crew }) {
     return `<span class="word">${one}</span>${rest ? `<span class="word word-2">${two}</span>` : ''}`;
   };
 
-  const colours = Object.entries(g.colours).map(([k, c]) => `[data-look="${k}"]{--field:${c.field};--ink:${c.ink};--step:${c.step};--act:${c.act};--act-ink:${c.actInk};--liquid:${c.liquid};--glass:${c.glass};--menu:${near(c.field, g.colours.foot.field) ? raised(g.colours.foot.field) : g.colours.foot.field}}`).join('\n');
+  const colours = Object.entries(g.colours).map(([k, c]) => `[data-look="${k}"]{--field:${c.field};--ink:${c.ink};--step:${c.step};--act:${c.act};--act-ink:${c.actInk};--hot:${c.hot || c.ink};--hot-ink:${c.hotInk || c.field};--liquid:${c.liquid};--glass:${c.glass};--menu:${near(c.field, g.colours.foot.field) ? raised(g.colours.foot.field) : g.colours.foot.field}}`).join('\n');
   const dot = encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="${g.colours.bar.field}"/><text x="16" y="23.2" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="20" fill="${g.colours.bar.ink}">${esc(g.hero.pull?.letter || g.name[0])}</text></svg>`);
 
   const creditGroups = Object.values(Object.entries(credits).reduce((a, [f, c]) => { const k = c.by + c.licence + c.changes; (a[k] ||= { by: c.by, licence: c.licence, changes: c.changes || 'Cropped and resized, nothing else changed', items: new Map() }).items.set(c.page, c.title); return a; }, {}));
@@ -175,7 +186,7 @@ ${colours}
   <div class="top">${title(g.members.title, 'members')}<p class="lead" data-rise>${esc(g.members.say)}</p></div>
   <div class="unit-bar" data-rise>${g.members.units.length ? pill('unit', 'Show a team', [{ ...g.members.all, id: 'all' }, ...g.members.units]) : ''}<div class="unit-notes" aria-live="polite">${[{ ...g.members.all, id: 'all' }, ...g.members.units].map((u, i) => `<p class="unit-note${i ? '' : ' is-on'}" data-id="${u.id}">${esc(u.note)}</p>`).join('')}</div></div>
 ${group ? `  <div class="crew" data-rise><div class="crew-in" role="group" aria-label="The members, from left to right" style="--w:${crew.w};--h:${crew.h};--wide:${group.wide};--rows:${group.rows.length}">
-    <img class="crew-all" src="${pic(g.members.photo.file)}" width="${crew.w}" height="${crew.h}" alt="${esc(g.members.photo.alt)}" loading="lazy" draggable="false">
+    <img class="crew-all" src="${pic(g.members.photo.file)}"${crew.w > 2560 ? ` srcset="${pic(`${g.members.photo.file}-s`)} 2560w, ${pic(g.members.photo.file)} ${crew.w}w" sizes="(max-width: 759px) ${Math.ceil(group.near * 100)}vw, 100vw"` : ''} width="${crew.w}" height="${crew.h}" alt="${esc(g.members.photo.alt)}" loading="lazy" draggable="false">
     ${group.rows.map((_, k) => `<span class="crew-bar" style="--row:${k}"></span>`).join('')}
 ${group.all.map((p) => `    <button type="button" class="crew-one" data-id="${p.id}" aria-pressed="${p.id === g.members.list[0].id}" style="${group.css(p)}"><span class="crew-name"><span>${esc(member[p.id].name)}</span></span></button>`).join('\n')}
   </div></div>` : `  <div class="frieze" role="group" aria-label="The members" style="--n:${count};--across:${count === 5 || count === 6 || count === 9 ? 3 : 4}" data-rise>

@@ -1,21 +1,43 @@
 // Cuts a group out of a photo for the "Pick your bias" section. Needs a Mac: macOS itself finds the people.
 //
 //   swiftc -O tools/cut-out.swift -o /tmp/cut-out
-//   /tmp/cut-out photo.jpg out-folder [bottom=640] felix changbin lee-know …      (everyone's id, from left to right)
+//   /tmp/cut-out photo.jpg out-folder lee-know han i-n …          (everyone's id, from left to right)
+//   /tmp/cut-out photo.jpg out-folder @groups/stray-kids/crew.txt    (the same, and more, from a file)
 //
-// It writes crew.png, the group without its background, and crew.json, the outline of every member. `bottom` leaves
-// out everything below that line of the photo. Nobody is retouched: apart from a rim three pixels wide, where the old
-// background shines onto hair and shoulders, every pixel of a person is the one in the photo.
+// It writes crew.png, the group without its background, and crew.json, the outline of every member. Nobody is
+// retouched: apart from a rim three pixels wide, where the old background shines onto hair and shoulders, every pixel
+// of a person is the one in the photo. Three things can be added, all in pixels of the photo:
+//
+//   bottom=1350         leaves out everything below that line
+//   wall=x,y,x,y,…      the corners of a piece of background that macOS took for a person
+//   han=x,y,x,y,…       the corners of a piece of the group that belongs to Han and went to a neighbour
 import AppKit
 import Vision
 
-let args = Array(CommandLine.arguments.dropFirst())
-let ids = args.dropFirst(2).filter { !$0.contains("=") }
-guard args.count > 2, !ids.isEmpty, let data = try? Data(contentsOf: URL(fileURLWithPath: args[0])), let photo = NSBitmapImageRep(data: data)?.cgImage else {
-  print("usage: cut-out photo.jpg out-folder [bottom=640] id id id …   (ids from left to right)"); exit(1)
+// A file holds the same words as the command line. Lines that start with # are notes.
+let args = CommandLine.arguments.dropFirst().flatMap { a -> [String] in
+  guard a.hasPrefix("@") else { return [a] }
+  guard let text = try? String(contentsOfFile: String(a.dropFirst()), encoding: .utf8) else { print("cannot read \(a.dropFirst())"); exit(1) }
+  return text.split(separator: "\n").filter { !$0.hasPrefix("#") }.flatMap { $0.split(whereSeparator: \.isWhitespace).map(String.init) }
 }
+let ids = args.dropFirst(2).filter { !$0.contains("=") }
+let extra = args.dropFirst(2).filter { $0.contains("=") }.map { a -> (name: String, n: [Double]) in let p = a.split(separator: "=", maxSplits: 1); return (String(p[0]), p.count < 2 ? [] : p[1].split(separator: ",").compactMap { Double($0) }) }
+guard args.count > 2, !ids.isEmpty, let data = try? Data(contentsOf: URL(fileURLWithPath: args[0])), let photo = NSBitmapImageRep(data: data)?.cgImage else {
+  print("usage: cut-out photo.jpg out-folder id id id …   (ids from left to right), or @file"); exit(1)
+}
+for e in extra where e.name == "bottom" ? e.n.count != 1 : !(ids + ["wall"]).contains(e.name) || e.n.count < 6 || e.n.count % 2 == 1 { print("cannot use \(e.name)=…"); exit(1) }
 let W = photo.width, H = photo.height, N = W * H, sRGB = CGColorSpace(name: CGColorSpace.sRGB)!
-let bottom = min(H, args.compactMap { $0.hasPrefix("bottom=") ? Int($0.dropFirst(7)) : nil }.first ?? H)
+let size = Double(W) / 1740, big = Float(size)                               // every distance below was tuned on a photo 1740 pixels wide
+let bottom = min(H, extra.first { $0.name == "bottom" }.map { Int($0.n[0]) } ?? H)
+func area(_ name: String, _ each: (Int) -> Void) {                            // every pixel inside the corners given for `name`
+  for e in extra where e.name == name { let c = stride(from: 0, to: e.n.count - 1, by: 2).map { (e.n[$0], e.n[$0 + 1]) }
+    for y in max(0, Int(c.map(\.1).min()!))...min(H - 1, Int(c.map(\.1).max()!)) { for x in max(0, Int(c.map(\.0).min()!))...min(W - 1, Int(c.map(\.0).max()!)) {
+      let px = Double(x) + 0.5, py = Double(y) + 0.5; var hit = false
+      for i in c.indices { let a = c[i], b = c[(i + 1) % c.count]; if (a.1 > py) != (b.1 > py), px < (b.0 - a.0) * (py - a.1) / (b.1 - a.1) + a.0 { hit.toggle() } }
+      if hit { each(y * W + x) }
+    } }
+  }
+}
 
 struct Map { var w: Int, h: Int, v: [Float]
   func at(_ x: Double, _ y: Double) -> Float {                              // bilinear, in this map's own pixels
@@ -81,6 +103,7 @@ for x0 in Array(stride(from: 0, to: max(1, W - wide), by: step)) + [W - wide] {
 }
 for k in 0..<N { matte[k] /= weight[k] }
 let line: Float = 0.62                                                       // where a person ends
+area("wall") { matte[$0] = 0 }
 var inside = matte.map { $0 > line }
 for p in patches({ inside[$0] }) where p.count < N / 200 { for k in p { inside[k] = false; matte[k] = 0 } }     // specks
 for p in patches({ !inside[$0] }) where p.count < N / 500 { for k in p { inside[k] = true; matte[k] = 1 } }     // a sliver of wall between two people stays
@@ -88,7 +111,7 @@ for p in patches({ !inside[$0] }) where p.count < N / 500 { for k in p { inside[
 // 3. Who is who. macOS separates four people at most, so it looks at three neighbours at a time.
 var owner = [Int8](repeating: -1, count: N), best = [Float](repeating: 0.02, count: N)
 for (n, head) in heads.enumerated() {
-  let l = n > 0 ? max(0, Int(heads[n - 1].x) - 70) : 0, r = n < heads.count - 1 ? min(W, Int(heads[n + 1].x) + 70) : W
+  let m = Int(70 * size), l = n > 0 ? max(0, Int(heads[n - 1].x) - m) : 0, r = n < heads.count - 1 ? min(W, Int(heads[n + 1].x) + m) : W
   let q = VNGeneratePersonInstanceMaskRequest(), h = VNImageRequestHandler(cgImage: photo.cropping(to: CGRect(x: l, y: 0, width: r - l, height: H))!)
   try! h.perform([q])
   guard let o = q.results?.first else { print("nobody found at \(ids[n])"); exit(1) }
@@ -96,20 +119,21 @@ for (n, head) in heads.enumerated() {
   let mine = masks.max { $0.at(head.x - Double(l), head.y) < $1.at(head.x - Double(l), head.y) }!
   var v = [Float](repeating: 0, count: N)
   for y in 0..<H { for x in l..<r { v[y * W + x] = mine.at(Double(x - l), Double(y)) } }
-  v = blur(v, 1.6)
+  v = blur(v, 1.6 * big)
   for k in 0..<N where v[k] > best[k] { best[k] = v[k]; owner[k] = Int8(n) }
 }
+for (n, id) in ids.enumerated() { area(id) { owner[$0] = Int8(n) } }
 for n in 0..<ids.count {                                                     // small islands go to whoever surrounds them
   let mine = patches { inside[$0] && owner[$0] == n }.sorted { $0.count > $1.count }
   for p in mine.dropFirst() where p.count < mine[0].count / 25 { for k in p { owner[k] = -1 } }
 }
-let near = reach(400) { inside[$0] && owner[$0] >= 0 }
+let near = reach(400 * big) { inside[$0] && owner[$0] >= 0 }
 for k in 0..<N where near.from[k] >= 0 { owner[k] = owner[Int(near.from[k])] }
 
 // 4. The picture: a clean edge, and a rim that takes its colour from just inside the person.
 var rgba = [UInt8](repeating: 0, count: N * 4)
 CGContext(data: &rgba, width: W, height: H, bitsPerComponent: 8, bytesPerRow: W * 4, space: sRGB, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!.draw(photo, in: CGRect(x: 0, y: 0, width: W, height: H))
-let field = Map(w: W, h: H, v: blur(matte, 0.7)), depth = reach(12) { !inside[$0] }
+let field = Map(w: W, h: H, v: blur(matte, 0.7 * big)), depth = reach(12) { !inside[$0] }
 var alpha = [Float](repeating: 0, count: N)
 for y in 0..<H { for x in 0..<W { let k = y * W + x
   if inside[k] && depth.d[k] > 3 { alpha[k] = 1; continue }
@@ -124,8 +148,8 @@ for k in 0..<N { rgba[k * 4 + 3] = UInt8(alpha[k] * 255 + 0.5) }
 
 // 5. The outlines: a hair wider than the person, so that neighbours overlap and no gap shows between them.
 func outline(_ n: Int) -> [[(Double, Double)]] {
-  let d = reach(6) { inside[$0] && owner[$0] == n }
-  var f = Map(w: W, h: H, v: blur((0..<N).map { k in d.d[k] <= (inside[k] ? 1 : 2) ? 1 : 0 }, 1))
+  let d = reach(6 * big) { inside[$0] && owner[$0] == n }
+  var f = Map(w: W, h: H, v: blur((0..<N).map { k in d.d[k] <= (inside[k] ? 1 : 2) * big ? 1 : 0 }, 1.6 * big))
   for x in 0..<W { f.v[x] = 0; f.v[N - 1 - x] = 0 }; for y in 0..<H { f.v[y * W] = 0; f.v[y * W + W - 1] = 0 }     // people who run off the photo close along its edge
   var next: [Int: Int] = [:], spot: [Int: (Double, Double)] = [:]            // marching squares: edge crossings, joined up
   func cross(_ x: Int, _ y: Int, _ down: Bool) -> Int {
@@ -154,14 +178,14 @@ func outline(_ n: Int) -> [[(Double, Double)]] {
     }
   } }
   var rings: [[(Double, Double)]] = []
-  while let start = next.keys.first {
+  while let start = next.keys.min() {                                        // not just any: the same photo gives the same file
     var ring: [(Double, Double)] = [], k = start
     while let to = next.removeValue(forKey: k) { ring.append(spot[k]!); k = to }
     rings.append(ring)
   }
   return rings
 }
-// Drops every point that is less than a third of a pixel off the line without it.
+// Drops every point that is hardly off the line without it.
 func simple(_ p: [(Double, Double)]) -> [(Double, Double)] {
   var keep = [Bool](repeating: false, count: p.count); keep[0] = true; keep[p.count - 1] = true
   var todo = [(0, p.count - 1)]
@@ -169,16 +193,16 @@ func simple(_ p: [(Double, Double)]) -> [(Double, Double)] {
     let (ax, ay) = p[a], dx = p[b].0 - ax, dy = p[b].1 - ay, len = max(1e-9, (dx * dx + dy * dy).squareRoot())
     var far = 0.0, at = a
     for i in a + 1..<b { let x = p[i].0 - ax, y = p[i].1 - ay, e = len < 1e-6 ? (x * x + y * y).squareRoot() : abs(dx * y - dy * x) / len; if e > far { far = e; at = i } }
-    if far > 0.35 { keep[at] = true; todo.append((a, at)); todo.append((at, b)) }
+    if far > 0.25 * size { keep[at] = true; todo.append((a, at)); todo.append((at, b)) }
   }
   return p.indices.filter { keep[$0] }.map { p[$0] }
 }
-let firstRow = (0..<N).first { alpha[$0] > 0.5 }! / W, y0 = max(0, firstRow - 14), h = bottom - y0
+let firstRow = (0..<N).first { alpha[$0] > 0.5 }! / W, y0 = max(0, firstRow - Int(14 * size)), h = bottom - y0
 var people: [String] = []
 for (n, id) in ids.enumerated() {
   let area = { (r: [(Double, Double)]) -> Double in var s = 0.0; for i in r.indices { let j = (i + 1) % r.count; s += r[i].0 * r[j].1 - r[j].0 * r[i].1 }; return abs(s) / 2 }
   // Nothing below the cut is needed, so the points down there move up to just under it.
-  let rings = outline(n).map { ring in ring.map { ($0.0, min($0.1 - Double(y0), Double(h) + 12)) } }.filter { r in area(r) > 120 && r.contains { $0.1 < Double(h) } }.sorted { area($0) > area($1) }
+  let rings = outline(n).map { ring in ring.map { ($0.0, min($0.1 - Double(y0), Double(h) + 12 * size)) } }.filter { r in area(r) > 120 * size * size && r.contains { $0.1 < Double(h) } }.sorted { area($0) > area($1) }
   let shape = rings.map { ring -> [(x: Double, y: Double)] in
     let half = ring.count / 2, r = simple(Array(ring[0...half])).dropLast() + simple(Array(ring[half...]))
     return r.map { (x: ($0.0 * 10).rounded() / 10, y: ($0.1 * 10).rounded() / 10) }

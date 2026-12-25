@@ -34,6 +34,11 @@ for (const g of groups) {
     const { file, alt } = g.members.photo, { w, h, people } = JSON.parse(fs.readFileSync(path.join(dir, `${file}.json`), 'utf8')), row = Object.keys(people);
     assert.ok(has(file), `no ${file}.webp`);
     assert.deepEqual([...row].sort(), [...members].sort());
+    const { hot, act, ink } = g.colours.members;
+    assert.ok(hot, 'the members colours need a `hot`: the outline of whoever you point at');
+    for (const other of [act, ink]) assert.ok(contrast(hot, other) >= 1.6, `you can hardly tell pointing at a member (${hot}) from ${other === act ? 'having picked one' : 'doing nothing'} (${other})`);
+    assert.ok(w >= 2500, `the group photo is ${w} pixels wide and would look soft on a sharp screen`);
+    assert.ok(w <= 2560 || has(`${file}-s`), `${file}-s.webp, 2560 pixels wide, is missing`);
     for (const [id, { head: [x, y], shape }] of Object.entries(people)) {
       assert.ok(x > 0 && x < w && y > 0 && y < h && shape.length, `${id} has no head or no outline`);
       for (const ring of shape) assert.ok(ring.length >= 6 && ring.length % 2 === 0 && ring.every(Number.isFinite), `${id}: a broken outline`);
@@ -83,7 +88,7 @@ for (const g of groups) {
 
   test(`${g.name}: text can be read on every colour it sits on`, () => {
     for (const [name, c] of Object.entries(g.colours)) {
-      for (const [what, a, b, least] of [['text', c.ink, c.field, 4.5], ['text on a darker step', c.ink, c.step, 4.5], ['button', c.actInk, c.act, 4.5], ['a filled heart', c.liquid, c.glass, 1.8]]) {
+      for (const [what, a, b, least] of [['text', c.ink, c.field, 4.5], ['text on a darker step', c.ink, c.step, 4.5], ['button', c.actInk, c.act, 4.5], ['the member you point at', c.hotInk || c.field, c.hot || c.ink, 4.5], ['their outline', c.hot || c.ink, c.field, 2.4], ['a filled heart', c.liquid, c.glass, 1.8]]) {
         assert.ok(contrast(a, b) >= least, `${name}, ${what}: ${a} on ${b} is ${contrast(a, b).toFixed(2)}, needs ${least}`);
       }
     }

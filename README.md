@@ -55,7 +55,7 @@ All of them are `.webp`.
 | Name | Size | Used for |
 | --- | --- | --- |
 | `group-left`, `group-right` | 1600 wide, plus `-s` at 900 | The headline. One photo is fine too. If there is a lot of sky above the heads, `y` in `group.mjs` trims some of it on short phones. |
-| `crew` | As wide as the photo it comes from, see-through | "Pick your bias": the whole group, cut out. See below. |
+| `crew` | As wide as the photo it comes from, see-through, plus `-s` at 2560 if that is wider than 2560 | "Pick your bias": the whole group, cut out. See below. |
 | `line-<member>` | 960 x 1200 | The fan card, and the row of members when there is no group photo. `focus` in the data says where the face is, from 0 (left) to 1 (right). |
 | `card-<member>-<year>-<month>` | 704 x 1088, plus `-s` at 132 x 204 | The photocards. |
 | The tour photo | 2000 wide, plus `-s` at 1000 | The tour section. |
@@ -65,14 +65,22 @@ Only use photos you are allowed to use: CC BY, CC BY-SA, CC0 or public domain. T
 
 ### The group photo
 
-In "Pick your bias" everyone is cut out of one photo, so a team can keep its colours while the others turn grey. `tools/cut-out.swift` makes that from an ordinary photo, on a Mac:
+In "Pick your bias" everyone is cut out of one photo, so a team can keep its colours while the others turn dark and grey. `tools/cut-out.swift` makes that from an ordinary photo, on a Mac:
 
 ```
 swiftc -O tools/cut-out.swift -o /tmp/cut-out
-/tmp/cut-out photo.jpg groups/your-group bottom=640 felix changbin lee-know han seungmin i-n bang-chan hyunjin
+/tmp/cut-out photo.png groups/your-group lee-know han i-n felix bang-chan hyunjin seungmin changbin
 ```
 
-The names are the members' ids, from left to right, and `bottom` leaves out everything below that line of the photo. It works best when people stand side by side and every face can be seen. You get two files in your group's folder: `crew.json`, which stays there, and `crew.png`. Save that one as `photos/crew.webp` with any converter that keeps it see-through, such as squoosh.app, and delete the PNG.
+The names are the members' ids, from left to right. It works best when people stand side by side and every face can be seen. **Take the largest photo you can find.** On a sharp laptop screen the group is about 2750 pixels wide, so a photo under 2500 looks soft there.
+
+You get two files in your group's folder: `crew.json`, which stays there, and `crew.png`. Save that one as `photos/crew.webp`, and once more 2560 pixels wide as `photos/crew-s.webp`, with any converter that keeps it see-through, such as squoosh.app. (Not with the Mac's own `sips`: it turns dark clothes almost black.) Then delete the PNG.
+
+Look at the edges before you publish. Where macOS took a piece of the background for hair, or gave somebody's sleeve to a neighbour, you can put that right by listing the corners of the piece. `groups/stray-kids/crew.txt` has the names and all corrections for the photo on this page, and the top of the tool explains how they are written:
+
+```
+/tmp/cut-out photo.png groups/stray-kids @groups/stray-kids/crew.txt
+```
 
 ## Keep it current
 

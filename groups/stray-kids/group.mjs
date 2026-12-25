@@ -14,11 +14,12 @@ export default {
   hints: ['Maniac', 'Felix', 'Toronto', 'What does bias mean?'],
 
   // One entry per chapter. Taken from the rugby shirts in the headline photo. Menus and search wear the colours
-  // of `foot`, with the chosen line in the colours of `bar`.
+  // of `foot`, with the chosen line in the colours of `bar`. `hot` is the outline of the member you point at,
+  // so it has to stand out from `act`, the outline of the one you picked.
   colours: {
     hero: { field: '#cf1f22', ink: '#ffffff', step: '#b3181b', act: '#f4c93f', actInk: '#101a2c', liquid: '#f4c93f', glass: '#a31417' },
     bar: { field: '#f4c93f', ink: '#101a2c', step: '#e8b92b', act: '#101a2c', actInk: '#ffffff', liquid: '#cf1f22', glass: '#dcab1e' },
-    members: { field: '#1749a6', ink: '#ffffff', step: '#113a88', act: '#f4c93f', actInk: '#101a2c', liquid: '#f4c93f', glass: '#0f3278' },
+    members: { field: '#1749a6', ink: '#ffffff', step: '#113a88', act: '#f4c93f', actInk: '#101a2c', hot: '#ff4a1f', hotInk: '#101a2c', liquid: '#f4c93f', glass: '#0f3278' },
     music: { field: '#f4c93f', ink: '#101a2c', step: '#ebbd2f', act: '#101a2c', actInk: '#ffffff', liquid: '#cf1f22', glass: '#dcab1e' },
     cards: { field: '#0d7a57', ink: '#ffffff', step: '#0a6447', act: '#f4c93f', actInk: '#101a2c', liquid: '#f4c93f', glass: '#08553c' },
     tour: { field: '#101a2c', ink: '#ffffff', step: '#1c2a45', act: '#f4c93f', actInk: '#101a2c', liquid: '#f4c93f', glass: '#23324f' },
@@ -55,7 +56,7 @@ export default {
     all: { label: 'All eight', short: 'All', note: 'Eight members, who also split into three smaller teams.' },
     // One photo of everybody, cut out by tools/cut-out.swift, which also writes crew.json: who stands where. Leave
     // `photo` out and the members stand in a row of portraits instead.
-    photo: { file: 'crew', alt: 'The members side by side in January 2023. From left to right: Felix, Changbin, Lee Know, Han, Seungmin, I.N, Bang Chan and Hyunjin' },
+    photo: { file: 'crew', alt: 'The members side by side in black suits at the Golden Disc Awards in January 2026. From left to right: Lee Know, Han, I.N, Felix, Bang Chan, Hyunjin, Seungmin and Changbin' },
     units: [
       { id: '3racha', label: '3RACHA', note: 'The producers. They made mixtapes together before the group existed.', who: ['bang-chan', 'changbin', 'han'] },
       { id: 'danceracha', label: 'Danceracha', short: 'Dance', note: 'The dance line.', who: ['lee-know', 'hyunjin', 'felix'] },
@@ -215,7 +216,7 @@ export default {
   words: {
     title: 'New here?',
     say: 'The words and questions that come up most, in plain English.',
-    photo: { file: 'awards-2026', w: 1600, h: 793, alt: 'Stray Kids in black suits in front of the Golden Disc Awards wall', caption: 'Who is who, left to right: Lee Know, Han, I.N, Felix, Bang Chan, Hyunjin, Seungmin and Changbin. Golden Disc Awards, January 2026.' },
+    photo: { file: 'fans-2023', w: 1600, h: 646, alt: 'The eight members in winter jackets, most of them with a microphone, standing in front of a crowd of fans', caption: 'With STAY at a small fan meeting for the TV show Music Core, November 2023.' },
     list: [
       { id: 'who', q: 'Who are Stray Kids?', a: 'A K-pop group put together by JYP Entertainment in 2017. They debuted on 25 March 2018 and have been eight since late 2019: Bang Chan, Lee Know, Changbin, Hyunjin, Han, Felix, Seungmin and I.N. Most of the songs are written and produced by three of them.' },
       { id: 'start', q: 'Where do I start?', a: 'Play these in order and hear the group grow up: “Hellevator”, “Miroh”, “God’s Menu”, “Thunderous”, “Maniac”, “S-Class”, “Chk Chk Boom”, “This & That”.' },

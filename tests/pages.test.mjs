@@ -37,6 +37,13 @@ groups.forEach((g, i) => {
 
   test(`${g.name}: everything in the data is on the page`, () => {
     for (const m of g.members.list) assert.ok(html.includes(`class="${g.members.photo ? 'crew-one' : 'strip'}" data-id="${m.id}"`), m.name);
+    // The bias sticker: above its owner's face, and clearly nearer to it than to anybody else's.
+    const heads = [...html.matchAll(/class="crew-one" data-id="([^"]+)"[^>]*style="([^"]+)"/g)].map(([, id, css]) => ({ id, ...Object.fromEntries(css.split(';').map((x) => x.slice(2).split(':')).map(([k, v]) => [k, +v])) }));
+    for (const p of heads) {
+      const far = (q) => Math.hypot(q.hx - p.sx, q.hy - p.sy);
+      assert.ok(p.sy > 0 && p.sy < p.hy - (p.hy - p.y) * 0.4, `the sticker would cover the eyes of ${p.id}`);
+      for (const q of heads) assert.ok(q === p || far(p) * 1.4 < far(q), `the sticker of ${p.id} looks like it belongs to ${q.id}`);
+    }
     for (const r of g.music?.list || []) assert.ok(html.includes(`id="release-${slug(r.title)}"`), r.title);
     assert.equal(all(html, /class="(stop)[ "]/g).length, g.tour?.stops.length ?? 0);
     assert.equal(all(html, /class="(pocket)"/g).length, g.cards?.list.length ?? 0);
